@@ -2,8 +2,7 @@
 
 Запрашивает изменения у интерфейса системы контроля версий, фильтрует
 пути, присваивает каждому файлу категорию (исходный код, тест,
-конфигурация, прочее) и передаёт результат на анализ
-(п. 2.2 ТЗ, потоки А1.2–А1.5 ЛР 5).
+конфигурация, прочее) и передаёт результат на анализ.
 """
 
 from __future__ import annotations
@@ -14,7 +13,7 @@ from typing import List, Optional, Tuple
 
 from .vcs import VcsInterface
 
-#: Типы изменения файла (п. 2.2 ТЗ).
+#: Типы изменения файла.
 CHANGE_TYPES = ("added", "modified", "deleted", "renamed")
 
 #: Категории изменённых файлов.
@@ -23,7 +22,7 @@ CATEGORY_TEST = "test"
 CATEGORY_CONFIG = "config"
 CATEGORY_OTHER = "other"
 
-#: Файлы конфигурации тестирования и зависимостей (п. 2.2, 2.4 ТЗ).
+#: Файлы конфигурации тестирования и зависимостей.
 _CONFIG_FILENAMES = (
     "pytest.ini",
     "setup.cfg",
@@ -53,7 +52,7 @@ def is_test_path(path: str) -> bool:
 
 @dataclass(frozen=True)
 class ChangedFile:
-    """Зафиксированное изменение файла с путём и типом (ЛР 5, табл. 2.2)."""
+    """Зафиксированное изменение файла с путём и типом."""
 
     path: str
     change_type: str
@@ -69,7 +68,7 @@ class ChangedFile:
 
 
 def categorize(path: str) -> str:
-    """Определяет категорию файла (шаг 8 скорректированного потока ЛР 5)."""
+    """Определяет категорию файла: исходный код, тест, конфигурация, прочее."""
     name = PurePosixPath(path).name
     if name == "conftest.py":
         return CATEGORY_CONFIG
@@ -89,7 +88,7 @@ class ChangesLoader:
         self._vcs = vcs
 
     def resolve_head(self, head: Optional[str]) -> str:
-        """Определяет целевую ревизию: заданную или текущую (А1.1)."""
+        """Определяет целевую ревизию: заданную или текущую."""
         if head:
             self._vcs.check_revision(head)
             return head
@@ -101,8 +100,8 @@ class ChangesLoader:
         """Возвращает (изменённые файлы, число прочих файлов, предупреждения).
 
         Проверяет доступность Git и существование ревизий до запроса
-        списка файлов (потоки Е1.4, Е1.5 ЛР 5). Файлы категории «прочее»
-        учитываются только в статистике (поток А1.5).
+        списка файлов. Файлы категории «прочее» учитываются только
+        в статистике.
         """
         self._vcs.check_available()
         self._vcs.check_revision(base)
