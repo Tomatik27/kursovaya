@@ -14,7 +14,11 @@ def project(tmp_path: Path) -> Path:
     _write(tmp_path, "pkg/__init__.py", "")
     _write(tmp_path, "pkg/core.py", "VALUE = 1\n")
     _write(tmp_path, "pkg/util.py", "from . import core\n")
-    _write(tmp_path, "pkg/service.py", "from .util import helper\n\n\ndef helper():\n    return 1\n")
+    _write(
+        tmp_path,
+        "pkg/service.py",
+        "from .util import helper\n\n\ndef helper():\n    return 1\n",
+    )
     _write(tmp_path, "tests/__init__.py", "")
     _write(
         tmp_path,

@@ -99,10 +99,10 @@ def _parse_coverage(data: dict) -> Dict[str, ModuleCoverage]:
     for module_path, entry in raw.items():
         if not isinstance(entry, dict):
             continue
-        try:
-            percent = float(entry.get("coverage_percent"))
-        except (TypeError, ValueError):
+        percent_value = entry.get("coverage_percent")
+        if not isinstance(percent_value, (int, float)):
             continue
+        percent = float(percent_value)
         tests = entry.get("tests")
         if not isinstance(tests, list):
             continue
@@ -122,11 +122,12 @@ def _parse_failures(data: dict) -> Dict[str, TestHistory]:
     for test_id, entry in raw.items():
         if not isinstance(entry, dict):
             continue
-        try:
-            runs = int(entry.get("runs"))
-            count = int(entry.get("failures"))
-        except (TypeError, ValueError):
+        runs_value = entry.get("runs")
+        failures_value = entry.get("failures")
+        if not isinstance(runs_value, int) or not isinstance(failures_value, int):
             continue
+        runs = runs_value
+        count = failures_value
         if runs < 0 or count < 0 or count > runs:
             continue
         last = entry.get("last_failure")

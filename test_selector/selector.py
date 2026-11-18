@@ -9,7 +9,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Dict, List, Set, Tuple
 
 from .change_analyzer import AnalysisResult, REASON_CHANGED
 from .changes_loader import CATEGORY_TEST, ChangedFile, is_test_path
@@ -133,9 +133,9 @@ class TestSelector:
         result.warnings.extend(stale_refs)
         for module_path in sorted(affected):
             for test_id in sorted(metadata.covering_tests(module_path)):
-                test = tests.get(test_id)
-                if test is not None:
-                    take(test, REASON_COVERAGE)
+                found = tests.get(test_id)
+                if found is not None:
+                    take(found, REASON_COVERAGE)
 
         result.warnings.extend(
             self._coverage_warnings(analysis, metadata, affected, selected)

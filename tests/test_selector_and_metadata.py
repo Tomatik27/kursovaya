@@ -20,7 +20,6 @@ from test_selector.selector import TestSelector
 from test_selector.test import (
     REASON_CHANGED_TEST,
     REASON_COVERAGE,
-    REASON_DEPENDENCY,
 )
 
 

@@ -10,7 +10,7 @@
 from __future__ import annotations
 
 import sys
-from typing import List, Optional, Sequence, TextIO
+from typing import Optional, Sequence, TextIO
 
 from .change_analyzer import ChangeAnalyzer
 from .changes_loader import ChangesLoader

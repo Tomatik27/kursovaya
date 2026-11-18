@@ -39,3 +39,4 @@ Desktop.ini
 # === Рабочие файлы ИИ-агента ===
 AGENTS.md
 .kimi/
+.agent_tmp/

@@ -11,7 +11,7 @@ import argparse
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, NoReturn, Optional, Sequence, Tuple
 
 from .errors import InputDataError, RepositoryAccessError
 
@@ -108,7 +108,7 @@ class _ArgumentParser(argparse.ArgumentParser):
     выводится сообщение и справка, работа завершается с кодом 1.
     """
 
-    def error(self, message: str) -> None:
+    def error(self, message: str) -> NoReturn:
         raise InputDataError(f"{message}\n\n{self.format_help()}")
 
 

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
-from typing import Dict, List, Optional, Set
+from typing import Dict, List, Set
 
 from .changes_loader import (
     CATEGORY_CONFIG,
