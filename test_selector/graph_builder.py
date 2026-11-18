@@ -26,6 +26,7 @@ class BuildResult:
     graph: DependencyGraph
     modules: Dict[str, ProjectModule] = field(default_factory=dict)
     warnings: List[str] = field(default_factory=list)
+    skipped_files: List[str] = field(default_factory=list)
 
 
 class GraphBuilder:
@@ -63,6 +64,7 @@ class GraphBuilder:
         self._warnings = []
         rel_paths = self._find_py_files()
         modules: Dict[str, ProjectModule] = {}
+        skipped: List[str] = []
         for rel_path in rel_paths:
             module = ProjectModule(self._repo_root, rel_path)
             try:
@@ -72,11 +74,13 @@ class GraphBuilder:
                     f"Файл пропущен из-за синтаксической ошибки: "
                     f"{rel_path} ({exc})"
                 )
+                skipped.append(rel_path)
                 continue
             except (OSError, UnicodeDecodeError) as exc:
                 self._warnings.append(
                     f"Файл не прочитан и пропущен: {rel_path} ({exc})"
                 )
+                skipped.append(rel_path)
                 continue
             modules[rel_path] = module
 
@@ -94,7 +98,12 @@ class GraphBuilder:
 
         if not modules:
             self._warnings.append("В проекте не найдено файлов .py.")
-        return BuildResult(graph=graph, modules=modules, warnings=self._warnings)
+        return BuildResult(
+            graph=graph,
+            modules=modules,
+            warnings=self._warnings,
+            skipped_files=skipped,
+        )
 
     def _build_index(
         self, modules: Dict[str, ProjectModule]
