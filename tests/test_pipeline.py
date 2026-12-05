@@ -161,3 +161,28 @@ def test_analyzer_empty_graph_expands_all(tmp_path: Path) -> None:
     analysis = analyzer.analyze([ChangedFile("a.py", "added", "code")])
     assert analysis.scope_all
     assert analysis.warnings
+
+
+def test_module_name_ignores_src_directory() -> None:
+    from test_selector.module import module_name_from_path
+
+    assert module_name_from_path(Path("."), "src/pkg/mod.py") == "pkg.mod"
+    assert module_name_from_path(Path("."), "src/pkg/__init__.py") == "pkg"
+    assert module_name_from_path(Path("."), "pkg/mod.py") == "pkg.mod"
+
+
+def test_graph_with_src_layout(tmp_path: Path) -> None:
+    (tmp_path / "src/pkg").mkdir(parents=True)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "src/pkg/__init__.py").write_text("", encoding="utf-8")
+    (tmp_path / "src/pkg/core.py").write_text("VALUE = 1\n", encoding="utf-8")
+    (tmp_path / "tests/test_core.py").write_text(
+        "from pkg.core import VALUE\n\n\ndef test_value():\n"
+        "    assert VALUE == 1\n",
+        encoding="utf-8",
+    )
+    result = GraphBuilder(tmp_path, DEFAULT_EXCLUDED_DIRS).build()
+    analysis = ChangeAnalyzer(result.graph).analyze(
+        [ChangedFile("src/pkg/core.py", "modified", "code")]
+    )
+    assert "tests/test_core.py" in analysis.affected

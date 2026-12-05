@@ -29,10 +29,14 @@ def module_name_from_path(repo_root: Path, rel_path: str) -> str:
     """Преобразует относительный путь файла в точечное имя модуля.
 
     Например, ``pkg/sub/mod.py`` → ``pkg.sub.mod``; для ``__init__.py``
-    возвращается имя пакета.
+    возвращается имя пакета. Каталог ``src`` в начале пути не входит в имя
+    модуля: при раскладке ``src/pkg/mod.py`` имя модуля — ``pkg.mod``,
+    как в инструкциях import.
     """
     posix = PurePosixPath(rel_path)
     parts = list(posix.parts)
+    if len(parts) > 1 and parts[0] == "src":
+        parts = parts[1:]
     if parts and parts[-1] == "__init__.py":
         parts = parts[:-1]
     elif parts and parts[-1].endswith(".py"):
