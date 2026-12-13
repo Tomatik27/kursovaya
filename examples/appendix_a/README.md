@@ -44,3 +44,15 @@ D:\kursovaya\venv\Scripts\python.exe -m test_selector --repo . --base HEAD~1
 cd /d D:\kursovaya\examples\appendix_a
 D:\kursovaya\venv\Scripts\python.exe -m pytest -q
 ```
+
+## Запуск на другой машине через wheel
+
+1. Соберите пакет из корня проекта: `pip wheel . --no-deps -w dist`
+   и скопируйте файл `dist\test_selector-1.0.0-py3-none-any.whl`
+   вместе с папкой `examples\appendix_a`.
+2. Установите пакет в окружение на целевой машине:
+   `python -m pip install test_selector-1.0.0-py3-none-any.whl`.
+3. Восстановите историю примера: `python init_repo.py`.
+4. Запустите `run_example.cmd` (при отсутствии `venv` он использует
+   системный `python`) или вызовите напрямую:
+   `test-selector --repo . --base HEAD~1`.

@@ -28,6 +28,24 @@ pip install -r requirements.txt
 python -m test_selector --repo . --base main [--head HEAD] [--output list.json]
 ```
 
+### Сборка wheel-пакета для переноса на другую машину
+
+```bash
+pip wheel . --no-deps -w dist
+```
+
+Готовый файл `dist/test_selector-1.0.0-py3-none-any.whl` (около 34 КБ)
+содержит всё необходимое для работы и не требует исходников. На машине,
+где есть Python 3.8+ и Git:
+
+```bash
+pip install test_selector-1.0.0-py3-none-any.whl
+test-selector --help
+```
+
+После установки доступны и команда `test-selector`, и запуск через
+`python -m test_selector`. Удаление: `pip uninstall test-selector`.
+
 ## Параметры командной строки
 
 | Параметр | Назначение | Обязательность |

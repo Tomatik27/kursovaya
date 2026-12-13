@@ -35,6 +35,8 @@ coverage.xml
 Thumbs.db
 Desktop.ini
 .DS_Store
+ТЗ/
+tmp/
 
 # === Рабочие файлы ИИ-агента ===
 AGENTS.md

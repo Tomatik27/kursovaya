@@ -1,4 +1,9 @@
 @echo off
 setlocal
 set "PYTHONPATH=%~dp0..\.."
-"%~dp0..\..\venv\Scripts\python.exe" -m test_selector --repo "%~dp0." --base HEAD~1
+if exist "%~dp0..\..\venv\Scripts\python.exe" (
+    set "PY=%~dp0..\..\venv\Scripts\python.exe"
+) else (
+    set "PY=python"
+)
+"%PY%" -m test_selector --repo "%~dp0." --base HEAD~1

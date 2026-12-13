@@ -48,7 +48,7 @@ def main() -> None:
     except BaseException:
         prices.write_text(rounded_source, encoding="utf-8")
         raise
-    print("История коммитов восстановлена (HEAD~1 → HEAD).")
+    print("История коммитов восстановлена (HEAD~1 -> HEAD).")
 
 
 if __name__ == "__main__":

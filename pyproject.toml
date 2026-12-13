@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "test-selector"
+version = "1.0.0"
+description = "Отбор релевантных тестов pytest по изменениям зависимостей"
+readme = "README.md"
+requires-python = ">=3.8"
+license = {text = "MIT"}
+authors = [{name = "Kulchitsky A. D."}]
+keywords = ["pytest", "test-impact-analysis", "ci", "testing"]
+
+[project.scripts]
+test-selector = "test_selector.cli:main"
+
+[tool.setuptools]
+packages = ["test_selector"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
