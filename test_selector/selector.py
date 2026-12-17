@@ -146,7 +146,8 @@ class TestSelector:
         uncovered = sorted(
             module
             for module in affected
-            if not self._module_has_tests(module, selected, metadata)
+            if module not in analysis.tested_modules
+            and not self._module_has_tests(module, selected, metadata)
         )
         if uncovered:
             result.warnings.append(

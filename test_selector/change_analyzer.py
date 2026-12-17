@@ -17,6 +17,7 @@ from .changes_loader import (
     CATEGORY_CONFIG,
     CATEGORY_OTHER,
     ChangedFile,
+    is_test_path,
 )
 from .dependency_graph import DependencyGraph
 
@@ -38,6 +39,8 @@ class AnalysisResult:
     scope_dirs: Set[str] = field(default_factory=set)
     scope_all: bool = False
     warnings: List[str] = field(default_factory=list)
+    #: Модули, от которых прямо или косвенно зависит хотя бы один тестовый файл.
+    tested_modules: Set[str] = field(default_factory=set)
 
     @property
     def affected_modules(self) -> List[str]:
@@ -106,6 +109,9 @@ class ChangeAnalyzer:
         for path in sorted(matched):
             result.affected[path] = REASON_CHANGED
             result.reasons[path] = [path]
+
+        test_files = [m for m in self._graph.modules if is_test_path(m)]
+        result.tested_modules = self._graph.reachable_from(test_files)
 
         chains = self._graph.find_dependents(matched)
         for dependent in sorted(chains):

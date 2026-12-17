@@ -94,7 +94,8 @@ class GraphBuilder:
         for rel_path, module in modules.items():
             for record in module.iter_imports():
                 for target in self._resolve(rel_path, record, index):
-                    graph.add_dependency(rel_path, target)
+                    if target != rel_path:
+                        graph.add_dependency(rel_path, target)
 
         if not modules:
             self._warnings.append("В проекте не найдено файлов .py.")
@@ -149,7 +150,9 @@ class GraphBuilder:
         if record.level == 0:
             return record.module
         importer_name = module_name_from_path(self._repo_root, importer_path)
-        parts = importer_name.split(".")[:-1]
+        parts = importer_name.split(".")
+        if not importer_path.endswith("__init__.py"):
+            parts = parts[:-1]
         up = record.level - 1
         if up > len(parts):
             return ""

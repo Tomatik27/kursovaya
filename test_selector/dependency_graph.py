@@ -79,3 +79,19 @@ class DependencyGraph:
                 chains[dependent] = new_chain
                 queue.append((dependent, new_chain))
         return chains
+
+    def reachable_from(self, starts: Iterable[str]) -> Set[str]:
+        """Находит все модули, от которых прямо или косвенно зависят начальные.
+
+        Обход прямого графа в ширину; сами начальные модули в результат
+        не входят, если до них нет пути из других начальных.
+        """
+        found: Set[str] = set()
+        queue: deque = deque(starts)
+        while queue:
+            current = queue.popleft()
+            for imported in self._forward.get(current, ()):
+                if imported not in found:
+                    found.add(imported)
+                    queue.append(imported)
+        return found

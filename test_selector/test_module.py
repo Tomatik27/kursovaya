@@ -28,21 +28,39 @@ class TestModule(ProjectModule):
     def collect_tests(self) -> List[Test]:
         """Определяет тесты модуля по синтаксическому дереву.
 
-        Берутся функции с именем test_* на уровне модуля и методы test_*
-        в классах с именем Test*. При ошибке разбора возвращается пустой
-        список: файл будет включён целиком по пути с предупреждением.
+        Берутся функции test_* (в том числе async) на уровне модуля,
+        методы test_* в классах Test* и методы test* в наследниках
+        unittest.TestCase независимо от имени класса. При ошибке разбора
+        возвращается пустой список: файл будет включён целиком по пути
+        с предупреждением.
         """
         tests: List[Test] = []
         tree = self.tree
         if tree is None:
             return tests
         for node in tree.body:
-            if isinstance(node, ast.FunctionDef) and node.name.startswith("test_"):
+            if isinstance(node, _FUNCTIONS) and node.name.startswith("test_"):
                 tests.append(Test(self.rel_path, node.name))
-            elif isinstance(node, ast.ClassDef) and node.name.startswith("Test"):
+            elif isinstance(node, ast.ClassDef):
+                unittest_class = _is_unittest_class(node)
+                if not (unittest_class or node.name.startswith("Test")):
+                    continue
+                prefix = "test" if unittest_class else "test_"
                 for item in node.body:
-                    if isinstance(item, ast.FunctionDef) and item.name.startswith(
-                        "test_"
+                    if isinstance(item, _FUNCTIONS) and item.name.startswith(
+                        prefix
                     ):
                         tests.append(Test(self.rel_path, item.name, node.name))
         return tests
+
+
+_FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
+
+
+def _is_unittest_class(node: ast.ClassDef) -> bool:
+    """Проверяет, что класс наследует unittest.TestCase (по имени основания)."""
+    for base in node.bases:
+        name = base.id if isinstance(base, ast.Name) else getattr(base, "attr", "")
+        if name == "TestCase":
+            return True
+    return False
