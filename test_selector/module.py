@@ -52,6 +52,8 @@ class ProjectModule:
         self.rel_path = rel_path
         self.name = module_name_from_path(repo_root, rel_path)
         self._tree: Optional[ast.Module] = None
+        self._imports: Optional[List[ImportRecord]] = None
+        self._dynamic: Optional[List[str]] = None
 
     @property
     def abs_path(self) -> Path:
@@ -66,42 +68,68 @@ class ProjectModule:
         """
         source = self.abs_path.read_text(encoding="utf-8")
         self._tree = ast.parse(source, filename=self.rel_path)
+        self._imports = None
+        self._dynamic = None
 
     @property
     def tree(self) -> Optional[ast.Module]:
         """Синтаксическое дерево модуля (после parse())."""
         return self._tree
 
+    def _scan(self) -> None:
+        """Один обход дерева: собирает импорты и вызовы динамического импорта.
+
+        Результат запоминается, повторные обращения дерево не обходят.
+        """
+        if self._imports is not None:
+            return
+        imports: List[ImportRecord] = []
+        dynamic: List[str] = []
+        if self._tree is not None:
+            for node in ast.walk(self._tree):
+                imports.extend(_import_records(node))
+                target = _dynamic_target(node)
+                if target:
+                    dynamic.append(f"{self.rel_path}: вызов {target}()")
+        self._imports = imports
+        self._dynamic = dynamic
+
     def iter_imports(self) -> Iterator[ImportRecord]:
         """Перечисляет инструкции import и from … import, включая относительные."""
-        if self._tree is None:
-            return
-        for node in ast.walk(self._tree):
-            if isinstance(node, ast.Import):
-                for alias in node.names:
-                    yield ImportRecord(module=alias.name, level=0, names=())
-            elif isinstance(node, ast.ImportFrom):
-                module = node.module or ""
-                names = tuple(alias.name for alias in node.names)
-                yield ImportRecord(module=module, level=node.level, names=names)
+        self._scan()
+        return iter(self._imports or [])
 
     def find_dynamic_imports(self) -> List[str]:
         """Находит вызовы динамического импорта (importlib, __import__).
 
         Возвращает описания найденных вызовов для предупреждений.
         """
-        found: List[str] = []
-        if self._tree is None:
-            return found
-        for node in ast.walk(self._tree):
-            if not isinstance(node, ast.Call):
-                continue
-            func = node.func
-            target = ""
-            if isinstance(func, ast.Name):
-                target = func.id
-            elif isinstance(func, ast.Attribute):
-                target = func.attr
-            if target in _DYNAMIC_IMPORT_CALLS:
-                found.append(f"{self.rel_path}: вызов {target}()")
-        return found
+        self._scan()
+        return list(self._dynamic or [])
+
+
+def _import_records(node: ast.AST) -> List[ImportRecord]:
+    """Возвращает записи импорта, заданные узлом (пусто для прочих узлов)."""
+    if isinstance(node, ast.Import):
+        return [ImportRecord(alias.name, 0, ()) for alias in node.names]
+    if isinstance(node, ast.ImportFrom):
+        names = tuple(alias.name for alias in node.names)
+        return [ImportRecord(node.module or "", node.level, names)]
+    return []
+
+
+def _dynamic_target(node: ast.AST) -> str:
+    """Возвращает имя функции динамического импорта, если узел — такой вызов."""
+    if not isinstance(node, ast.Call):
+        return ""
+    target = _call_target(node.func)
+    return target if target in _DYNAMIC_IMPORT_CALLS else ""
+
+
+def _call_target(func: ast.expr) -> str:
+    """Возвращает имя вызываемой функции или метода (пусто для прочих)."""
+    if isinstance(func, ast.Name):
+        return func.id
+    if isinstance(func, ast.Attribute):
+        return func.attr
+    return ""

@@ -53,10 +53,7 @@ class GraphBuilder:
             dirnames[:] = [d for d in dirnames if d not in self._excluded]
             for name in sorted(filenames):
                 if name.endswith(".py"):
-                    rel = (rel_dir / name).as_posix()
-                    if rel_dir.parts and rel_dir.parts[0] in self._excluded:
-                        continue
-                    found.append(rel)
+                    found.append((rel_dir / name).as_posix())
         return found
 
     def build(self) -> BuildResult:

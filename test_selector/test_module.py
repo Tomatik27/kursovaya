@@ -42,16 +42,20 @@ class TestModule(ProjectModule):
             if isinstance(node, _FUNCTIONS) and node.name.startswith("test_"):
                 tests.append(Test(self.rel_path, node.name))
             elif isinstance(node, ast.ClassDef):
-                unittest_class = _is_unittest_class(node)
-                if not (unittest_class or node.name.startswith("Test")):
-                    continue
-                prefix = "test" if unittest_class else "test_"
-                for item in node.body:
-                    if isinstance(item, _FUNCTIONS) and item.name.startswith(
-                        prefix
-                    ):
-                        tests.append(Test(self.rel_path, item.name, node.name))
+                tests.extend(self._class_tests(node))
         return tests
+
+    def _class_tests(self, node: ast.ClassDef) -> List[Test]:
+        """Тесты класса: Test* (методы test_*) или наследника TestCase (test*)."""
+        unittest_class = _is_unittest_class(node)
+        if not (unittest_class or node.name.startswith("Test")):
+            return []
+        prefix = "test" if unittest_class else "test_"
+        return [
+            Test(self.rel_path, item.name, node.name)
+            for item in node.body
+            if isinstance(item, _FUNCTIONS) and item.name.startswith(prefix)
+        ]
 
 
 _FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)

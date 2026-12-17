@@ -14,6 +14,10 @@ from typing import List, Tuple
 from .errors import InputDataError, RepositoryAccessError
 
 
+#: Код статуса git diff --name-status → тип изменения (прочие — «modified»).
+_CHANGE_TYPES = {"A": "added", "M": "modified", "D": "deleted"}
+
+
 class VcsInterface:
     """Обёртка над клиентом Git для чтения данных об изменениях."""
 
@@ -85,20 +89,13 @@ class VcsInterface:
         )
         records: List[Tuple[str, str, str]] = []
         for line in out.splitlines():
-            line = line.strip()
-            if not line:
+            parts = line.strip().split("\t")
+            if len(parts) < 2:
                 continue
-            parts = line.split("\t")
-            status = parts[0]
-            code = status[0]
+            code = parts[0][0]
             if code == "R" and len(parts) >= 3:
                 records.append(("renamed", parts[1], parts[2]))
-            elif code == "A" and len(parts) >= 2:
-                records.append(("added", parts[1], parts[1]))
-            elif code == "M" and len(parts) >= 2:
-                records.append(("modified", parts[1], parts[1]))
-            elif code == "D" and len(parts) >= 2:
-                records.append(("deleted", parts[1], parts[1]))
-            elif len(parts) >= 2:
-                records.append(("modified", parts[1], parts[1]))
+            else:
+                change = _CHANGE_TYPES.get(code, "modified")
+                records.append((change, parts[1], parts[1]))
         return records

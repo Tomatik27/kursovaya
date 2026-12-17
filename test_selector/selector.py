@@ -94,60 +94,33 @@ class TestSelector:
 
         affected = set(analysis.affected)
         selected: Dict[str, Test] = {}
-
-        def take(test: Test, reason: str) -> None:
-            """Включает тест в отбор, не понижая уже зафиксированную причину."""
-            existing = selected.get(test.id)
-            if existing is None:
-                test.set_reason(reason)
-                selected[test.id] = test
-            elif _reason_priority(reason) < _reason_priority(existing.reason):
-                existing.set_reason(reason)
-
         changed_test_paths = {
             item.effective_path
             for item in changed_files
             if item.category == CATEGORY_TEST
         }
 
-        for test in tests.values():
-            if analysis.scope_all or _in_scope(test.module_path, analysis):
-                take(test, REASON_DEPENDENCY)
-            elif test.module_path in affected:
-                if test.module_path in changed_test_paths:
-                    take(test, REASON_CHANGED_TEST)
-                else:
-                    take(test, REASON_DEPENDENCY)
-        for test in whole_files:
-            if (
-                analysis.scope_all
-                or _in_scope(test.module_path, analysis)
-                or test.module_path in affected
-                or test.module_path in changed_test_paths
-            ):
-                take(test, REASON_CHANGED_TEST)
-
+        self._select_by_graph(
+            selected, tests, whole_files, analysis, affected, changed_test_paths
+        )
         coverage_of_test, stale_refs = self._invert_coverage(
             metadata, set(tests)
         )
         result.warnings.extend(stale_refs)
-        for module_path in sorted(affected):
-            for test_id in sorted(metadata.covering_tests(module_path)):
-                found = tests.get(test_id)
-                if found is not None:
-                    take(found, REASON_COVERAGE)
+        self._select_by_coverage(selected, tests, affected, metadata)
 
         result.warnings.extend(
             self._coverage_warnings(analysis, metadata, affected, selected)
         )
-
         self._score_and_rank(selected, coverage_of_test, affected, metadata)
 
+        test_paths = {test.module_path for test in selected.values()}
         uncovered = sorted(
             module
             for module in affected
-            if module not in analysis.tested_modules
-            and not self._module_has_tests(module, selected, metadata)
+            if module not in test_paths
+            and module not in analysis.tested_modules
+            and not metadata.covering_tests(module)
         )
         if uncovered:
             result.warnings.append(
@@ -160,6 +133,59 @@ class TestSelector:
         for rank, test in enumerate(result.tests, start=1):
             test.assign_rank(rank)
         return result
+
+    @staticmethod
+    def _take(selected: Dict[str, Test], test: Test, reason: str) -> None:
+        """Включает тест в отбор, не понижая уже зафиксированную причину."""
+        existing = selected.get(test.id)
+        if existing is None:
+            test.set_reason(reason)
+            selected[test.id] = test
+        elif _reason_priority(reason) < _reason_priority(existing.reason):
+            existing.set_reason(reason)
+
+    def _select_by_graph(
+        self,
+        selected: Dict[str, Test],
+        tests: Dict[str, Test],
+        whole_files: List[Test],
+        analysis: AnalysisResult,
+        affected: Set[str],
+        changed_test_paths: Set[str],
+    ) -> None:
+        """Отбирает тесты затронутых модулей и расширенной области отбора."""
+        for test in tests.values():
+            if analysis.scope_all or _in_scope(test.module_path, analysis):
+                self._take(selected, test, REASON_DEPENDENCY)
+            elif test.module_path in affected:
+                reason = (
+                    REASON_CHANGED_TEST
+                    if test.module_path in changed_test_paths
+                    else REASON_DEPENDENCY
+                )
+                self._take(selected, test, reason)
+        for test in whole_files:
+            if (
+                analysis.scope_all
+                or _in_scope(test.module_path, analysis)
+                or test.module_path in affected
+                or test.module_path in changed_test_paths
+            ):
+                self._take(selected, test, REASON_CHANGED_TEST)
+
+    def _select_by_coverage(
+        self,
+        selected: Dict[str, Test],
+        tests: Dict[str, Test],
+        affected: Set[str],
+        metadata: TestMetadata,
+    ) -> None:
+        """Добавляет тесты, покрывающие затронутые модули по карте покрытия."""
+        for module_path in sorted(affected):
+            for test_id in sorted(metadata.covering_tests(module_path)):
+                found = tests.get(test_id)
+                if found is not None:
+                    self._take(selected, found, REASON_COVERAGE)
 
     def _invert_coverage(
         self, metadata: TestMetadata, known_ids: Set[str]
@@ -223,17 +249,6 @@ class TestSelector:
                 "в карте покрытия): " + ", ".join(unknown) + "."
             )
         return warnings
-
-    @staticmethod
-    def _module_has_tests(
-        module_path: str,
-        selected: Dict[str, Test],
-        metadata: TestMetadata,
-    ) -> bool:
-        """Проверяет, есть ли у модуля тесты в отборе или карте покрытия."""
-        if any(test.module_path == module_path for test in selected.values()):
-            return True
-        return bool(metadata.covering_tests(module_path))
 
     def _score_and_rank(
         self,
